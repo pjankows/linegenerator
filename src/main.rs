@@ -29,6 +29,7 @@ fn open_file(path: &Path) -> File {
 fn main() {
     let cli: Cli = argh::from_env();
     let max_lines = cli.number;
+    let delay = std::time::Duration::from_millis(cli.delay);
     let mut output: Box<dyn Write> = match cli.filename {
         Some(filename) => Box::new(open_file(Path::new(&filename))),
         None => Box::new(stdout()),
@@ -39,6 +40,6 @@ fn main() {
             n = n
         );
         output.write_all(line.as_bytes()).unwrap();
-        std::thread::sleep(std::time::Duration::from_millis(cli.delay));
+        std::thread::sleep(delay);
     }
 }
