@@ -4,7 +4,8 @@ Linegenerator is a simple cli utility to simulate generating lines in a log file
 
 ## Usage:
 
-`linegenerator [-n <number>] [-f <filename>] [-d <delay>]`
+```
+linegenerator [-n <number>] [-f <filename>] [-d <delay>]
 
 Command line utility to simulate a growing log file
 
@@ -13,6 +14,7 @@ Options:
   -f, --filename    the file to generate the output to, stdout if not specified
   -d, --delay       the delay between log messages in miliseconds
   --help, help      display usage information
+```
 
 ## Example:
 
