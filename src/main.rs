@@ -1,0 +1,44 @@
+use std::fs::File;
+use std::io::{Write, stdout};
+use std::path::Path;
+
+#[derive(argh::FromArgs)]
+/// Command line utility to simulate a growing log file
+struct Cli {
+    /// number of lines to generate
+    #[argh(option, short = 'n', default = "50")]
+    number: u64,
+
+    /// the file to generate the output to, stdout if not specified
+    #[argh(option, short = 'f')]
+    filename: Option<String>,
+
+    /// the delay between log messages in miliseconds
+    #[argh(option, short = 'd', default = "0")]
+    delay: u64,
+}
+
+fn open_file(path: &Path) -> File {
+    let display_name = path.display();
+    match File::create(&path) {
+        Err(err) => panic!("Could not open {}: {}", display_name, err),
+        Ok(file) => file,
+    }
+}
+
+fn main() {
+    let cli: Cli = argh::from_env();
+    let max_lines = cli.number;
+    let mut output: Box<dyn Write> = match cli.filename {
+        Some(filename) => Box::new(open_file(Path::new(&filename))),
+        None => Box::new(stdout()),
+    };
+    for n in 1..=max_lines {
+        let line = format!(
+            "{n}. Hello, world! This is a simulation of log messages. A quick brown fox jumps over the lazy dog.\n",
+            n = n
+        );
+        output.write_all(line.as_bytes()).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(cli.delay));
+    }
+}
