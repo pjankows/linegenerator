@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::{BufWriter, Write, stdout};
+use std::io::{BufWriter, Stdout, Write, stdout};
 use std::path::Path;
 
 #[derive(argh::FromArgs)]
@@ -22,6 +22,13 @@ struct Cli {
     nonbuffered: bool,
 }
 
+enum Output {
+    File(File),
+    Stdout(Stdout),
+    BufWriterFile(BufWriter<File>),
+    BufWriterStdout(BufWriter<Stdout>),
+}
+
 fn open_file(path: &Path) -> File {
     let display_name = path.display();
     match File::create(&path) {
@@ -30,29 +37,47 @@ fn open_file(path: &Path) -> File {
     }
 }
 
+fn get_output(filename: Option<String>) -> Output {
+    match filename {
+        Some(filename) => Output::File(open_file(Path::new(&filename))),
+        None => Output::Stdout(stdout()),
+    }
+}
+
 fn main() {
     let cli: Cli = argh::from_env();
     let max_lines = cli.number;
     let delay = std::time::Duration::from_micros(cli.delay);
-    let mut output: Box<dyn Write> = match cli.filename {
-        Some(filename) => Box::new(open_file(Path::new(&filename))),
-        None => Box::new(stdout()),
-    };
+    let mut output: Output = get_output(cli.filename);
     if !cli.nonbuffered {
-        output = Box::new(BufWriter::new(output));
+        output = match output {
+            Output::File(file) => Output::BufWriterFile(BufWriter::new(file)),
+            Output::Stdout(stdout) => Output::BufWriterStdout(BufWriter::new(stdout)),
+            _ => panic!("Should not have buffered output here"),
+        };
     }
     for n in 1..=max_lines {
         let line = format!(
             "{n}. Hello, world! This is a simulation of log messages. A quick brown fox jumps over the lazy dog.\n",
             n = n
         );
-        output.write_all(line.as_bytes()).unwrap();
+        match &mut output {
+            Output::File(out) => out.write_all(line.as_bytes()).unwrap(),
+            Output::Stdout(out) => out.write_all(line.as_bytes()).unwrap(),
+            Output::BufWriterFile(out) => out.write_all(line.as_bytes()).unwrap(),
+            Output::BufWriterStdout(out) => out.write_all(line.as_bytes()).unwrap(),
+        };
         if cli.delay > 0 {
             // calling it even with 0 delay has performance overhead
             std::thread::sleep(delay);
         }
     }
     if !cli.nonbuffered {
-        output.flush().unwrap();
+        match &mut output {
+            Output::File(out) => out.flush().unwrap(),
+            Output::Stdout(out) => out.flush().unwrap(),
+            Output::BufWriterFile(out) => out.flush().unwrap(),
+            Output::BufWriterStdout(out) => out.flush().unwrap(),
+        };
     }
 }
