@@ -12,7 +12,7 @@ Command line utility to simulate a growing log file
 Options:
   -n, --number      number of lines to generate
   -f, --filename    the file to generate the output to, stdout if not specified
-  -d, --delay       the delay between log messages in miliseconds
+  -d, --delay       the delay between log messages in microseconds
   --nonbuffered     if non-buffered output should be used
   --help, help      display usage information
 ```
@@ -42,10 +42,24 @@ target/debug/linegenerator -n 1000000 -f a.txt --nonbuffered  0.14s user 0.95s s
 
 ### Buffered output:
 
-time target/debug/linegenerator -n 1000000 -f a.txt
-target/debug/linegenerator -n 1000000 -f a.txt  0.06s user 0.05s system 97% cpu 0.114 total
+time target/release/linegenerator -n 1000000 -f a.txt
+target/release/linegenerator -n 1000000 -f a.txt  0.05s user 0.04s system 96% cpu 0.087 total
 
 ### Delay
 
-time target/debug/linegenerator -n 100 -f a.txt -d 10
-target/debug/linegenerator -n 100 -f a.txt -d 10  0.00s user 0.00s system 0% cpu 1.230 total
+time target/release/linegenerator -n 1000000 -f a.txt -d 1
+target/release/linegenerator -n 1000000 -f a.txt -d 1  0.20s user 0.83s system 36% cpu 2.868 total
+
+time target/release/linegenerator -n 1000000 -f a.txt -d 10
+target/release/linegenerator -n 1000000 -f a.txt -d 10  0.20s user 0.86s system 7% cpu 14.796 total
+
+### Dyn Box vtable call instead of enum?
+
+Yes, enum it is more efficient but here it is dwarfed by IO, so kept the simpler version
+
+### Why not just a shell script?
+
+Because it is slow and I want to learn Rust
+
+time ./simulate_logs.sh 1000000 > a.txt
+./simulate_logs.sh 1000000 > a.txt  6.09s user 1.09s system 99% cpu 7.190 total
